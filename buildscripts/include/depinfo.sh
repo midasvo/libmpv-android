@@ -21,7 +21,7 @@ v_mbedtls=3.6.8
 v_libplacebo=7.387.0
 v_dav1d=1.5.5
 v_ffmpeg=9.1
-v_curl=8_23_0
+v_curl=8_24_0
 v_mpv=0.42.0
 
 # Pinned commit of FFmpeg/gas-preprocessor (used by download-sdk.sh)
