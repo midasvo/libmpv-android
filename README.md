@@ -261,8 +261,10 @@ checks that the README shows them unchanged. The exact public API is in
 
 ## Released and unreleased
 
-The latest release is **1.5.0**. Since 1.4.0 it has:
+The latest release is **1.5.1**. Since 1.4.0 it has:
 
+- **An mpv patch** so the AudioTrack thread no longer uses a whole CPU core while audio has run dry
+  ([#58](https://github.com/midasvo/libmpv-android/issues/58)). New in 1.5.1; the rest is in 1.5.0 too.
 - **An FFmpeg patch** that makes the MediaCodec decoder report an error when it gets no input or
   output buffer for a second, instead of waiting forever. mpv then falls back to software decoding
   and no longer hangs ([ephyra#1174](https://github.com/midasvo/ephyra/issues/1174)).
