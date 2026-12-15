@@ -261,31 +261,15 @@ checks that the README shows them unchanged. The exact public API is in
 
 ## Released and unreleased
 
-The latest release is **1.4.0**, the first built by the new pipeline. Since 1.3.0 it has:
+The latest release is **1.5.0**. Since 1.4.0 it has:
 
-- **A JNI wrapper in Rust** ([ADR 0003](docs/adr/0003-rust-jni-wrapper.md)). The Kotlin API is
-  unchanged. A call after `destroy()` throws `IllegalStateException` instead of touching freed
-  memory, a call racing `destroy()` on another thread is safe, and a second `destroy()` does
-  nothing. `destroy()` from an observer or log callback throws `IllegalStateException` (call it
-  from another thread). A `null` string argument throws `NullPointerException`.
-- **More of mpv's API** ([above](#more-of-mpvs-api-since-140), [ADR 0005](docs/adr/0005-api-on-top-of-mpvlib.md)):
-  structured values (`MpvNode`), suspend functions on mpv's async API (also typed:
-  `getDoublePropertyAsync` and the rest), flows of properties and events, custom protocols
-  implemented in Kotlin, `unobserveProperty`, `AutoCloseable`, and `setLogcatLevel`. All additive.
-  The event thread is named `mpv-event`, and the release publishes a sources jar. The
-  library now depends on `kotlinx-coroutines-core`.
-- **An mpv patch** that rounds the AudioTrack buffer to whole frames, so 22,050 Hz audio is no
-  longer silent ([ephyra#659](https://github.com/midasvo/ephyra/issues/659)).
-- **An FFmpeg patch** so https works when the server asks for an optional client certificate
-  (Caddy `verify_if_given`, nginx `ssl_verify_client optional`) ([#56](https://github.com/midasvo/libmpv-android/issues/56)).
-- **More checks in CI:** the dynamic dependencies of every library in every ABI, the wrapper's JNI
-  exports against the Kotlin declarations, and instrumented tests on three emulators (Android 8.0,
-  32-bit x86, and a current one) that play real files and subtitles, check which decoders, demuxers
-  and protocols the build contains, and run an app that uses the library minified by R8.
-- **A new build pipeline** ([ADR 0004](docs/adr/0004-build-pipeline.md)). Releases built by it also
-  come with an SBOM and a provenance attestation.
+- **An FFmpeg patch** that makes the MediaCodec decoder report an error when it gets no input or
+  output buffer for a second, instead of waiting forever. mpv then falls back to software decoding
+  and no longer hangs ([ephyra#1174](https://github.com/midasvo/ephyra/issues/1174)).
+- **curl 8.24.0** (was 8.23.0). The other components and the Kotlin API are unchanged.
 
-`main` has nothing a user would notice beyond 1.4.0 yet.
+What 1.4.0 brought (the wrapper in Rust, the API on top of `MPVLib`, the new build pipeline) is in
+[its release notes](https://github.com/midasvo/libmpv-android/releases/tag/v1.4.0).
 
 ## What is in the AAR
 
