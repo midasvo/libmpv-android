@@ -184,18 +184,19 @@ mpv.destroy()</code></pre>
       <!-- release-text: written by hand for the release in data-written-for. Update both cards and
            that attribute with each release (RELEASING.md, step 8). While data.js names a newer
            release, site.js hides the cards and shows the paragraph after them instead. -->
-      <div class="cards reveal" data-written-for="1.5.0">
+      <div class="cards reveal" data-written-for="1.5.1">
         <div class="card">
-          <h3>In 1.5.0, the latest release</h3>
+          <h3>In 1.5.1, the latest release</h3>
           <p>Since 1.4.0:</p>
           <ul>
+            <li><strong>No busy loop without audio.</strong> An mpv patch: the AudioTrack thread no longer uses a whole CPU core while audio has run dry. New in 1.5.1; the rest is in 1.5.0 too.</li>
             <li><strong>No endless wait in the hardware decoder.</strong> An FFmpeg patch makes the MediaCodec decoder report an error when it gets no input or output buffer for a second. mpv then falls back to software decoding instead of hanging.</li>
             <li>curl 8.24.0. The other components and the Kotlin API are unchanged.</li>
           </ul>
         </div>
         <div class="card">
           <h3>On <code>main</code>, in the next release</h3>
-          <p>The audio thread no longer uses a whole CPU core while audio has run dry (an mpv patch).</p>
+          <p>Nothing a user would notice beyond 1.5.1 yet.</p>
         </div>
       </div>
       <p class="meta" data-text-stale hidden><span data-v="release"></span> has been released since this section was written. Its <a data-v="release-link" href="https://github.com/midasvo/libmpv-android/releases">release notes</a> say what is in it.</p>
