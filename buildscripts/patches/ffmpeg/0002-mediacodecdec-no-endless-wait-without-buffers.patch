@@ -1,0 +1,78 @@
+mediacodecdec: report an error when the codec is stuck without buffers
+
+mediacodec_receive_frame() retries for as long as the codec has no free
+input buffer and no finished output buffer. With a surface the caller holds
+the output buffers until it renders or frees the frames. When it holds all
+the codec can give, it can only release them after this function returns,
+which it then never does. mpv decodes on its core thread by default, so with
+hwdec=mediacodec the whole player hangs: no libmpv call returns, the surface
+is not detached and the decoder is not released, also not by mpv_destroy().
+
+After a second without any progress the function now returns an error. mpv
+counts it, and after three in a row (hwdec-software-fallback) closes the
+decoder and goes on in software. A codec that makes progress in that time
+keeps decoding in hardware.
+
+Issue: https://github.com/midasvo/ephyra/issues/1174
+       Found by reading the code. That the freeze there is this loop is
+       likely but not confirmed on the TV it was reported on. A MediaCodec
+       call that itself never returns is not helped by this patch.
+Upstream: the same loop is in FFmpeg n9.1 and master (checked 2026-12-15);
+not sent yet. Drop this patch once an FFmpeg release contains a fix.
+
+diff --git a/libavcodec/mediacodecdec.c b/libavcodec/mediacodecdec.c
+index 0551370..de2a528 100644
+--- a/libavcodec/mediacodecdec.c
++++ b/libavcodec/mediacodecdec.c
+@@ -31,6 +31,7 @@
+ #include "libavutil/opt.h"
+ #include "libavutil/intreadwrite.h"
+ #include "libavutil/pixfmt.h"
++#include "libavutil/time.h"
+ #include "libavutil/internal.h"
+ 
+ #include "avcodec.h"
+@@ -488,11 +489,16 @@ done:
+     return ret;
+ }
+ 
++/* How long mediacodec_receive_frame() waits for a codec that neither takes
++ * input nor returns output before it reports an error. */
++#define NO_PROGRESS_TIMEOUT_US 1000000
++
+ static int mediacodec_receive_frame(AVCodecContext *avctx, AVFrame *frame)
+ {
+     MediaCodecContext *s = avctx->priv_data;
+     int ret;
+     ssize_t index;
++    int64_t blocked_since = 0;
+ 
+     /* In delay_flush mode, wait until the user has released or rendered
+        all retained frames. */
+@@ -521,10 +527,25 @@ static int mediacodec_receive_frame(AVCodecContext *avctx, AVFrame *frame)
+                  * return EAGAIN, which violate the design.
+                  */
+                 if (ff_AMediaCodec_infoTryAgainLater(s->ctx->codec, index) &&
+-                    ret == AVERROR(EAGAIN))
++                    ret == AVERROR(EAGAIN)) {
++                    /* But not forever: when the caller holds all output
++                     * buffers, it can only release them after this returns. */
++                    int64_t now = av_gettime_relative();
++                    if (!blocked_since) {
++                        blocked_since = now;
++                    } else if (now - blocked_since >= NO_PROGRESS_TIMEOUT_US) {
++                        av_log(avctx, AV_LOG_ERROR,
++                               "No input or output buffer available for %d ms "
++                               "(%d output buffers held by the caller)\n",
++                               NO_PROGRESS_TIMEOUT_US / 1000,
++                               atomic_load(&s->ctx->hw_buffer_count));
++                        return AVERROR_EXTERNAL;
++                    }
+                     continue;
++                }
+                 return ret;
+             }
++            blocked_since = 0;
+             s->ctx->current_input_buffer = index;
+         }
+ 

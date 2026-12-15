@@ -90,6 +90,10 @@ By area, compared with upstream:
   drop it once a released mpv includes a fix. `ffmpeg/0001-tls_mbedtls-no-empty-client-certificate.patch`
   registers a client certificate with mbedTLS only when one was loaded, so a server that asks for an
   optional client certificate no longer fails the handshake ([#56](https://github.com/midasvo/libmpv-android/issues/56));
+  drop it once a released FFmpeg includes a fix.
+  `ffmpeg/0002-mediacodecdec-no-endless-wait-without-buffers.patch` makes the MediaCodec decoder report
+  an error after a second without a free input or output buffer, instead of waiting forever, so mpv can
+  fall back to software decoding instead of hanging ([ephyra#1174](https://github.com/midasvo/ephyra/issues/1174));
   drop it once a released FFmpeg includes a fix. `scripts/mpv.sh` builds with `-Dbuild-date=false`, so
   `libmpv.so` is reproducible. `depinfo.sh` and `download-deps.sh`: sha256-verified tarballs, the
   curl version format (`8_23_0`), a pinned gas-preprocessor and a pinned meson (`v_meson`, installed
