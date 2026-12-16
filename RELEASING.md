@@ -90,6 +90,10 @@ By area, compared with upstream:
   drop it once a released mpv includes a fix. `mpv/0002-ao_audiotrack-wait-without-data.patch` makes
   the AudioTrack thread wait 5 ms when there is no audio to write, instead of using a whole CPU core
   ([#58](https://github.com/midasvo/libmpv-android/issues/58)); drop it once a released mpv includes a fix.
+  `mpv/0003-vo-release-dropped-mediacodec-frame.patch` gives the decoder buffer of a MediaCodec frame
+  back when the video output drops that frame. Without it the buffer stays held until the next frame
+  is queued, and a decoder that hands out only two buffers at a time then stops for good
+  ([ephyra#1174](https://github.com/midasvo/ephyra/issues/1174)); drop it once a released mpv includes a fix.
   `ffmpeg/0001-tls_mbedtls-no-empty-client-certificate.patch`
   registers a client certificate with mbedTLS only when one was loaded, so a server that asks for an
   optional client certificate no longer fails the handshake ([#56](https://github.com/midasvo/libmpv-android/issues/56));

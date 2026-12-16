@@ -1,0 +1,87 @@
+vo: give a dropped MediaCodec frame's buffer back to the decoder
+
+With hwdec=mediacodec a decoded frame holds one of the decoder's output
+buffers until it is rendered or freed. When the VO drops a late frame it
+does neither: the frame stays the VO's current frame until the next one is
+queued, and vo_gpu_next's queue has a reference to it too. The player core
+holds the frame after it and wants one more from the decoder before it
+queues that one (it needs two frames for the frame duration). That makes
+three frames outside the decoder: the dropped one, the next one and the one
+asked for.
+
+A decoder that hands out only two buffers at a time cannot deliver the
+third. FFmpeg waits in mediacodec_receive_frame() on mpv's core thread, so
+the core never queues the next frame and the dropped one is never let go.
+Before ffmpeg/0002 that was a hang; with it the decoder reports three
+errors and mpv goes on in software.
+
+Reported on a Panasonic TV (MediaTek, OMX.MS.AVC.Decoder), on the first
+resume after a pause, three times out of three. Its log has an audio
+underrun about 140 ms before the decoder stops, and FFmpeg's error says
+"2 output buffers held by the caller" each time. The drop itself is not in
+the log. An underrun means the core fell behind by more than the audio
+buffer, so the next video frames are late, which is when the VO drops one;
+the dropped frame and the one after it are those two buffers.
+
+The VO now releases the buffer, without rendering it, when it drops the
+frame. A redraw of that frame (a pause right after the drop) finds the
+buffer released; hwdec_aimagereader already treats that as success and the
+frame before it stays on screen.
+
+Issue: https://github.com/midasvo/ephyra/issues/1174
+       Found by reading the code against the log of that TV. Not confirmed
+       there yet, and not reproduced: emulator decoders hand out more
+       buffers.
+Upstream: the drop path is the same in mpv v0.42.0 and master (checked
+2026-12-16, 9880c3f7a5); not sent yet. Drop this patch once an mpv release
+contains a fix.
+
+diff --git a/video/out/vo.c b/video/out/vo.c
+index c90a55c..e05f235 100644
+--- a/video/out/vo.c
++++ b/video/out/vo.c
+@@ -46,6 +46,10 @@
+ #include "osdep/io.h"
+ #include "osdep/threads.h"
+ 
++#if HAVE_ANDROID
++#include <libavcodec/mediacodec.h>
++#endif
++
+ extern const struct vo_driver video_out_mediacodec_embed;
+ extern const struct vo_driver video_out_x11;
+ extern const struct vo_driver video_out_vdpau;
+@@ -918,6 +922,25 @@ static void wait_until(struct vo *vo, int64_t target)
+     mp_mutex_unlock(&in->lock);
+ }
+ 
++// A dropped frame is not drawn, but the VO keeps it as its current frame until
++// the next one is queued, and vo_gpu_next's queue keeps a reference as well.
++// A MediaCodec frame that was never rendered holds one of the decoder's output
++// buffers for that long. The core holds the next frame and asks the decoder
++// for one more before it queues it, so a decoder that hands out only two
++// buffers at a time never answers: the core waits for the decoder, and the
++// decoder waits for a buffer that only the core can free.
++// Give the buffer back as soon as the frame is dropped. A later redraw of the
++// frame (after a pause) then finds the buffer released, and
++// hwdec_aimagereader keeps showing the frame before it.
++static void release_dropped_frame(struct vo_frame *frame)
++{
++#if HAVE_ANDROID
++    struct mp_image *mpi = frame->current;
++    if (mpi && mpi->imgfmt == IMGFMT_MEDIACODEC && mpi->planes[3])
++        av_mediacodec_release_buffer((AVMediaCodecBuffer *)mpi->planes[3], 0);
++#endif
++}
++
+ static bool render_frame(struct vo *vo)
+ {
+     struct vo_internal *in = vo->in;
+@@ -992,6 +1015,7 @@ static bool render_frame(struct vo *vo)
+ 
+     if (in->dropped_frame) {
+         in->drop_count += 1;
++        release_dropped_frame(frame);
+         wakeup_core(vo);
+     } else {
+         in->rendering = true;
