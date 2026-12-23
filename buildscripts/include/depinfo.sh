@@ -7,7 +7,7 @@ v_sdk=16111833_latest
 v_ndk=30.0.16248370
 v_sdk_build_tools=37.0.0
 # Host build tool, installed by include/install-system-deps.sh (pip)
-v_meson=1.12.1
+v_meson=1.13.1
 
 v_lua=5.2.4
 v_libunibreak=8_0
