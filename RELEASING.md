@@ -102,7 +102,10 @@ By area, compared with upstream:
   an error after a second without a free input or output buffer, instead of waiting forever, so mpv can
   fall back to software decoding instead of hanging ([ephyra#1174](https://github.com/midasvo/ephyra/issues/1174));
   drop it once a released FFmpeg includes a fix. `scripts/mpv.sh` builds with `-Dbuild-date=false`, so
-  `libmpv.so` is reproducible. `depinfo.sh` and `download-deps.sh`: sha256-verified tarballs, the
+  `libmpv.so` is reproducible. It also removes the empty `-Wl,-rpath,` that meson 1.13 and later
+  pass when cross-compiling, which made the linker take mpv's `-Bsymbolic` as the rpath
+  ([meson#16451](https://github.com/mesonbuild/meson/issues/16451)); drop that line once the pinned
+  meson includes a fix. `depinfo.sh` and `download-deps.sh`: sha256-verified tarballs, the
   curl version format (`8_23_0`), a pinned gas-preprocessor and a pinned meson (`v_meson`, installed
   by `include/install-system-deps.sh`). `scripts/player.sh` builds the wrapper and fills `jniLibs`;
   `scripts/mpv-android.sh` only runs Gradle. `include/tag-commits.txt` records the commit of every

@@ -261,16 +261,19 @@ checks that the README shows them unchanged. The exact public API is in
 
 ## Released and unreleased
 
-The latest release is **1.5.1**. Since 1.4.0 it has:
+The latest release is **1.6.0**. Since 1.5.1 it has:
 
-- **An mpv patch** so the AudioTrack thread no longer uses a whole CPU core while audio has run dry
-  ([#58](https://github.com/midasvo/libmpv-android/issues/58)). New in 1.5.1; the rest is in 1.5.0 too.
-- **An FFmpeg patch** that makes the MediaCodec decoder report an error when it gets no input or
-  output buffer for a second, instead of waiting forever. mpv then falls back to software decoding
-  and no longer hangs ([ephyra#1174](https://github.com/midasvo/ephyra/issues/1174)).
-- **curl 8.24.0** (was 8.23.0). The other components and the Kotlin API are unchanged.
+- **An mpv patch** that gives the decoder buffer of a MediaCodec frame back when the video output
+  drops that frame. Without it, a decoder that hands out only two buffers at a time stopped for good
+  ([ephyra#1174](https://github.com/midasvo/ephyra/issues/1174)).
+- **dav1d 1.6.0** (was 1.5.5): a mostly lock-free task scheduler, less memory for frame threading,
+  and fixes for rare stalls and deadlocks while decoding AV1.
+- **fontconfig 2.19.0** (was 2.18.4). The other components and the Kotlin API are unchanged.
 
-What 1.4.0 brought (the wrapper in Rust, the API on top of `MPVLib`, the new build pipeline) is in
+What 1.5.0 and 1.5.1 brought (two patches against a hanging MediaCodec decoder and a busy AudioTrack
+thread, curl 8.24.0) is in the release notes of
+[1.5.0](https://github.com/midasvo/libmpv-android/releases/tag/v1.5.0) and
+[1.5.1](https://github.com/midasvo/libmpv-android/releases/tag/v1.5.1). What 1.4.0 brought (the wrapper in Rust, the API on top of `MPVLib`, the new build pipeline) is in
 [its release notes](https://github.com/midasvo/libmpv-android/releases/tag/v1.4.0).
 
 ## What is in the AAR
