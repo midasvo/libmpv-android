@@ -22,5 +22,10 @@ meson setup $build --cross-file "$prefix_dir"/crossfile.txt \
 	-Dlibmpv=true -Dcplayer=false \
 	-Dmanpage-build=disabled -Dbuild-date=false
 
+# meson >= 1.13 passes an empty "-Wl,-rpath," when cross-compiling. clang drops the empty
+# value, so the linker takes the next argument (mpv's -Bsymbolic) as the rpath and the
+# static libraries, which are not all PIC, no longer link: https://github.com/mesonbuild/meson/issues/16451
+${SED:-sed} 's/ -Wl,-rpath, / /' $build/build.ninja -i
+
 ninja -C $build -j$cores
 DESTDIR="$prefix_dir" ninja -C $build install
